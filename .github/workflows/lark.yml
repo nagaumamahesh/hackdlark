@@ -1,5 +1,3 @@
-# Managed by Lark — propose new tests for each PR diff.
-# Docs: https://docs.getlark.ai/
 name: Lark — propose and create tests
 
 on:
@@ -15,14 +13,31 @@ permissions:
 
 jobs:
   propose-tests:
-    # Skip PRs from forks — they cannot mint OIDC tokens with our trusted audience.
-    # For comment events we additionally guard on `issue.pull_request != null` so
-    # the job never runs on plain issue comments.
     if: >-
-      (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) ||
-      (github.event_name == 'issue_comment' && github.event.issue.pull_request != null)
+      (github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository) ||
+      (github.event_name == 'issue_comment' &&
+      github.event.issue.pull_request != null)
+
     runs-on: ubuntu-latest
+
     steps:
-      - uses: getlark/lark-github-actions-app@v1
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run Lark with OpenRouter
+        uses: getlark/lark-github-actions-app@v1
         with:
-          anthropic-api-key: ${{ secrets.ANTHROPIC_API_KEY }}
+          api-base-url: https://openrouter.ai/api/v1
+
+          # GitHub Secret
+          api-key: ${{ secrets.OPENROUTER_API_KEY }}
+
+          # Small fast coding model
+          model: qwen/qwen-2.5-coder-7b-instruct
+
+          # Optional headers
+          extra-headers: |
+            HTTP-Referer=https://github.com/${{ github.repository }}
+            X-OpenRouter-Title=Lark GitHub PR Tester
+
